@@ -27,6 +27,20 @@ No existe un solo binario compatible simultáneamente con Windows, Linux y
 macOS. Debe compilarse en cada sistema y arquitectura. Un compilador C++ no es
 suficiente por sí solo: también hacen falta Meson, Ninja y OpenCV para C++.
 
+### Clonar desde GitHub
+
+```bash
+git clone https://github.com/LuisFHernadezV/Imagrestore.git
+cd Imagrestore
+```
+
+Si usas SSH y tienes tu llave configurada:
+
+```bash
+git clone git@github.com:LuisFHernadezV/Imagrestore.git
+cd Imagrestore
+```
+
 ### macOS
 
 Instala primero Xcode Command Line Tools y Homebrew:
