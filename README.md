@@ -11,7 +11,8 @@ Usa OpenCV para leer y escribir imágenes y ofrece:
 - CUDA opcional para Jacobi y Red-Black.
 
 El proyecto no contiene benchmarks, análisis Python ni datasets. Cada imagen
-se procesa exactamente una vez por ejecución.
+se procesa exactamente una vez por ejecución. Opcionalmente puede anexar una
+fila por imagen a un CSV con el tiempo de cómputo.
 
 ## Formatos admitidos
 
@@ -223,6 +224,8 @@ Opciones principales:
 | `--recursive` | Incluye subdirectorios. |
 | `--dry-run` | Muestra las rutas sin crear archivos. |
 | `--log PATH` | Guarda mensajes de diagnóstico. |
+| `--csv PATH` | Anexa un CSV con tiempos por imagen. |
+| `--overwrite-csv` | Recrea el CSV en lugar de anexar. |
 | `--overwrite` | Permite reemplazar una salida explícita. |
 
 Valores predeterminados:

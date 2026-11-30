@@ -52,6 +52,8 @@ void usage() {
               << " --threads N               hilos OpenMP (default: disponibles)\n"
               << " --neighborhood 4          vecindad 4-conexa (default 4)\n"
               << " --log RUTA                archivo opcional de diagnóstico\n"
+              << " --csv RUTA                anexa una fila por imagen con tiempo de cómputo\n"
+              << " --overwrite-csv           recrea el CSV en lugar de anexar\n"
               << " --overwrite --recursive --extensions .png,.jpg,...\n"
               << " --dry-run --list-capabilities --help --version\n";
 }
@@ -119,6 +121,8 @@ ParsedCli parse_cli(int argc, const char* const argv[]) {
         else if (arg == "--threads") opts.run.threads = integer(value(), arg, true);
         else if (arg == "--neighborhood") opts.run.neighborhood = integer(value(), arg, true);
         else if (arg == "--log") opts.log = value();
+        else if (arg == "--csv") opts.csv = value();
+        else if (arg == "--overwrite-csv") opts.overwrite_csv = true;
         else if (arg == "--stop-when-converged") opts.run.stop_when_converged = true;
         else if (arg == "--overwrite") opts.overwrite = true;
         else if (arg == "--recursive") opts.recursive = true;

@@ -41,9 +41,10 @@ struct RunConfig {
 
 struct CliOptions {
     RunConfig run;
-    fs::path input, output, log;
+    fs::path input, output, log, csv;
     bool output_specified = false;
     bool overwrite = false;
+    bool overwrite_csv = false;
     bool recursive = false;
     bool dry_run = false;
     std::set<std::string> extensions = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"};

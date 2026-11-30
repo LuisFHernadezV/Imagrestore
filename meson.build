@@ -39,6 +39,7 @@ if have_cuda
   deps += dependency('cuda', modules : ['cudart'])
 endif
 sources = ['src/main.cpp', 'src/cli.cpp', 'src/image_io.cpp', 'src/logger.cpp',
+  'src/csv.cpp',
   'src/algorithms/jacobi.cpp', 'src/algorithms/gauss_seidel.cpp',
   'src/algorithms/red_black.cpp', 'src/backends/cpu_backend.cpp',
   'src/backends/openmp_backend.cpp']
