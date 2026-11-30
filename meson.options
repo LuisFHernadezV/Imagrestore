@@ -1,0 +1,2 @@
+option('openmp', type : 'feature', value : 'auto', description : 'Compilar backend OpenMP si está disponible')
+option('cuda', type : 'feature', value : 'auto', description : 'Compilar backend CUDA si existe nvcc')
