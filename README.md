@@ -292,9 +292,10 @@ una máquina con GPU NVIDIA.
 
 ## Ejecutar la matriz de experimentos
 
-El script `scripts/run_experiments.py` usa por defecto las imágenes en
-`images/` (o puedes pasar uno o más `--images-dir`), detecta las capacidades
-reales del ejecutable y evita combinaciones no soportadas:
+El script `scripts/run_experiments.py` busca por defecto imágenes en `images/`
+de forma recursiva (incluyendo subcarpetas como `gaussian_sigma_10/Set5/`,
+etc.). También puedes pasar uno o más `--images-dir`. El script detecta las
+capacidades reales del ejecutable y evita combinaciones no soportadas:
 
 - Gauss-Seidel se ejecuta solamente en CPU.
 - Jacobi y Red-Black usan CUDA para el barrido numérico si hay una GPU
@@ -323,6 +324,10 @@ Ejecutar la configuración predeterminada:
 ```bash
 python3 scripts/run_experiments.py
 ```
+
+Si tienes datasets dentro de `images/` (por ejemplo, segmentados por nivel de
+ruido y por color), no necesitas pasar nada: el modo predeterminado los
+encontrará.
 
 Procesar varios datasets (por ejemplo, distintos niveles de ruido) y buscar
 imágenes recursivamente:
