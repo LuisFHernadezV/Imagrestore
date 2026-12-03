@@ -7,6 +7,9 @@
 
 namespace imgrestore {
 struct CsvRow {
+    std::string run_id;
+    std::string experiment_id;
+    int repeat_index = 0;
     std::string timestamp_utc;
     std::string input_path;
     std::string output_path;

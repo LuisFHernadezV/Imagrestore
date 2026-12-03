@@ -14,7 +14,8 @@ inline void validate_run(const RunConfig& config) {
     if (!std::isfinite(config.lambda) || config.lambda < 0 ||
         !std::isfinite(config.epsilon) || config.epsilon <= 0 ||
         config.max_iterations < 0 || config.neighborhood != 4 ||
-        config.threads < 0 || (config.backend == ExecutionBackend::OpenMP && config.threads == 0))
+        config.threads < 0 || (config.backend == ExecutionBackend::OpenMP && config.threads == 0) ||
+        config.cuda_block_x <= 0 || config.cuda_block_y <= 0)
         throw std::invalid_argument("parámetros numéricos inválidos");
 }
 // Única definición del stencil para todos los backends CPU. CUDA replica literalmente

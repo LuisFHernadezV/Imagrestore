@@ -20,7 +20,8 @@ std::string effective_config(const imgrestore::CliOptions &opts) {
       << " lambda=" << run.lambda << " max_iterations=" << run.max_iterations
       << " epsilon=" << run.epsilon
       << " stop_when_converged=" << run.stop_when_converged
-      << " threads=" << run.threads << " neighborhood=" << run.neighborhood
+       << " threads=" << run.threads << " neighborhood=" << run.neighborhood
+       << " cuda_block=" << run.cuda_block_x << "x" << run.cuda_block_y
       << " recursive=" << opts.recursive << " overwrite=" << opts.overwrite;
   return out.str();
 }
@@ -64,6 +65,9 @@ int main(int argc, char *argv[]) {
       logger.info("Inicio archivo: " + job.input.string() + " -> " +
                   job.output.string());
       imgrestore::CsvRow row;
+      row.run_id = opts.run_id;
+      row.experiment_id = opts.experiment_id;
+      row.repeat_index = opts.repeat_index;
       row.timestamp_utc = imgrestore::utc_now();
       row.input_path = job.input.string();
       row.output_path = job.output.string();

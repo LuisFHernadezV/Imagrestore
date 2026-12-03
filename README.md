@@ -10,9 +10,10 @@ Usa OpenCV para leer y escribir imágenes y ofrece:
 - OpenMP opcional para Jacobi y Red-Black.
 - CUDA opcional para Jacobi y Red-Black.
 
-El proyecto no contiene benchmarks, análisis Python ni datasets. Cada imagen
-se procesa exactamente una vez por ejecución. Opcionalmente puede anexar una
-fila por imagen a un CSV con el tiempo de cómputo.
+El proyecto no incluye dependencias de análisis ni datasets. Cada invocación
+del ejecutable procesa una imagen una vez y opcionalmente anexa una fila a un
+CSV con el tiempo de cómputo. El script Python de experimentos usa únicamente
+la biblioteca estándar; el análisis posterior del CSV queda separado.
 
 ## Formatos admitidos
 
@@ -143,7 +144,9 @@ Una salida típica es:
 ```text
 CPU: sí
 OpenMP: sí
+CUDA compilado: no
 CUDA: no
+CUDA max threads/block: 0
 ```
 
 Si el comando no aparece, abre una terminal nueva y comprueba que
@@ -221,6 +224,8 @@ Opciones principales:
 | `--stop-when-converged` | Activa parada por convergencia. |
 | `--epsilon VALUE` | Tolerancia positiva de convergencia. |
 | `--threads N` | Cantidad de hilos OpenMP. |
+| `--cuda-block-x N` | Ancho del bloque CUDA. |
+| `--cuda-block-y N` | Alto del bloque CUDA. |
 | `--recursive` | Incluye subdirectorios. |
 | `--dry-run` | Muestra las rutas sin crear archivos. |
 | `--log PATH` | Guarda mensajes de diagnóstico. |
@@ -237,6 +242,7 @@ lambda       = 1.0
 iterations   = 40
 neighborhood = 4
 threads      = hilos disponibles
+cuda block  = 16 x 16
 ```
 
 ## OpenMP
@@ -283,6 +289,85 @@ imgrestore --input foto.png --algorithm jacobi --execution cuda
 Si CUDA no fue compilado, el programa termina con un error; nunca sustituye
 CUDA silenciosamente por CPU. La implementación CUDA necesita validarse en
 una máquina con GPU NVIDIA.
+
+## Ejecutar la matriz de experimentos
+
+El script `scripts/run_experiments.py` usa las imágenes que estén directamente
+en `images/`, detecta las capacidades reales del ejecutable y evita
+combinaciones no soportadas:
+
+- Gauss-Seidel se ejecuta solamente en CPU.
+- Jacobi y Red-Black usan CUDA para el barrido numérico si hay una GPU
+  utilizable; en caso contrario usan OpenMP y finalmente CPU.
+- OpenMP se prueba con potencias de dos y con el número máximo de hilos
+  lógicos del equipo.
+- CUDA se prueba por defecto con bloques `8x8`, `16x16` y `32x8`, descartando
+  automáticamente los que excedan el máximo de la GPU.
+- Lambda, iteraciones y epsilon se barren por separado para evitar un producto
+  cartesiano innecesariamente grande.
+
+Primero inspecciona el plan sin ejecutar:
+
+```bash
+python3 scripts/run_experiments.py --dry-run
+```
+
+En Windows:
+
+```powershell
+py scripts\run_experiments.py --dry-run
+```
+
+Ejecutar la configuración predeterminada:
+
+```bash
+python3 scripts/run_experiments.py
+```
+
+Personalizar parámetros y repetir cada observación tres veces:
+
+```bash
+python3 scripts/run_experiments.py \
+  --lambdas 0.25,0.5,1.0,2.0 \
+  --epsilons 0.01,0.001,0.0001 \
+  --iterations 20,40,80 \
+  --omp-threads 1,2,4,8 \
+  --cuda-blocks 8x8,16x16,32x8 \
+  --repeats 3
+```
+
+El script busca primero `build/imgrestore`, después `build-runtime/imgrestore`
+y finalmente `imgrestore` en `PATH`. También se puede indicar explícitamente:
+
+```bash
+python3 scripts/run_experiments.py --executable /ruta/a/imgrestore
+```
+
+Todos los procesos anexan sus observaciones al mismo CSV y al mismo log:
+
+```text
+images/.imgrestore_runs/timings.csv
+images/.imgrestore_runs/experiments.log
+images/.imgrestore_runs/images/<fecha-y-pid>/
+```
+
+Toda la carpeta local `images/` está incluida en `.gitignore`, por lo que las
+imágenes de entrada y las salidas, CSV y logs bajo `.imgrestore_runs` no se
+publican en GitHub. Después de clonar el repositorio, crea `images/` y coloca
+allí tus imágenes. Para empezar un CSV nuevo:
+
+```bash
+python3 scripts/run_experiments.py --overwrite-csv
+```
+
+El CSV contiene una fila por imagen y ejecución. `compute_ms` mide la llamada
+completa a `run_algorithm` y excluye lectura, escritura y conversiones OpenCV.
+En CPU/OpenMP incluye preparación interna de buffers y cálculo; en CUDA incluye
+copias host-dispositivo, kernels sincronizados y copia dispositivo-host. Para
+CUDA también registra `cuda_block_x`, `cuda_block_y` y
+`cuda_threads_per_block`. Las columnas `run_id`, `experiment_id` y
+`repeat_index` permiten agrupar sesiones, configuraciones y repeticiones sin
+interpretar nombres de archivo.
 
 ## Procesar un directorio
 

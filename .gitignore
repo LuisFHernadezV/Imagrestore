@@ -2,3 +2,6 @@ build/
 build-*/
 build-runtime/
 .DS_Store
+__pycache__/
+*.pyc
+/images/.imgrestore_runs/

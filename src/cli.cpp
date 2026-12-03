@@ -1,4 +1,5 @@
 #include "imgrestore/cli.hpp"
+#include "imgrestore/backend.hpp"
 #include "build_config.hpp"
 
 #include <cmath>
@@ -50,16 +51,23 @@ void usage() {
               << " --stop-when-converged     detener si delta < epsilon\n"
               << " --epsilon VALOR           float > 0 (default 1e-4)\n"
               << " --threads N               hilos OpenMP (default: disponibles)\n"
+              << " --cuda-block-x N          ancho del bloque CUDA (default 16)\n"
+              << " --cuda-block-y N          alto del bloque CUDA (default 16)\n"
               << " --neighborhood 4          vecindad 4-conexa (default 4)\n"
               << " --log RUTA                archivo opcional de diagnóstico\n"
               << " --csv RUTA                anexa una fila por imagen con tiempo de cómputo\n"
               << " --overwrite-csv           recrea el CSV en lugar de anexar\n"
+              << " --run-id TEXTO            identificador opcional para el CSV\n"
+              << " --experiment-id TEXTO     configuración opcional para el CSV\n"
+              << " --repeat-index N          repetición opcional para el CSV\n"
               << " --overwrite --recursive --extensions .png,.jpg,...\n"
               << " --dry-run --list-capabilities --help --version\n";
 }
 void capabilities() {
     std::cout << "CPU: sí\nOpenMP: " << (IMGRESTORE_HAVE_OPENMP ? "sí" : "no")
-              << "\nCUDA: " << (IMGRESTORE_HAVE_CUDA ? "sí" : "no") << '\n';
+              << "\nCUDA compilado: " << (IMGRESTORE_HAVE_CUDA ? "sí" : "no")
+              << "\nCUDA: " << (cuda_runtime_available() ? "sí" : "no")
+              << "\nCUDA max threads/block: " << cuda_max_threads_per_block() << '\n';
 }
 }
 
@@ -119,10 +127,15 @@ ParsedCli parse_cli(int argc, const char* const argv[]) {
         else if (arg == "-n" || arg == "--iterations") opts.run.max_iterations = integer(value(), arg, false);
         else if (arg == "--epsilon") opts.run.epsilon = real(value(), arg, true);
         else if (arg == "--threads") opts.run.threads = integer(value(), arg, true);
+        else if (arg == "--cuda-block-x") opts.run.cuda_block_x = integer(value(), arg, true);
+        else if (arg == "--cuda-block-y") opts.run.cuda_block_y = integer(value(), arg, true);
         else if (arg == "--neighborhood") opts.run.neighborhood = integer(value(), arg, true);
         else if (arg == "--log") opts.log = value();
         else if (arg == "--csv") opts.csv = value();
         else if (arg == "--overwrite-csv") opts.overwrite_csv = true;
+        else if (arg == "--run-id") opts.run_id = value();
+        else if (arg == "--experiment-id") opts.experiment_id = value();
+        else if (arg == "--repeat-index") opts.repeat_index = integer(value(), arg, false);
         else if (arg == "--stop-when-converged") opts.run.stop_when_converged = true;
         else if (arg == "--overwrite") opts.overwrite = true;
         else if (arg == "--recursive") opts.recursive = true;

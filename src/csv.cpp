@@ -35,8 +35,10 @@ std::string join(const std::initializer_list<std::string>& cells) {
 
 const std::string& CsvWriter::header() {
     static const std::string schema =
-        "timestamp_utc,input_path,output_path,width,height,channels,"
+        "run_id,experiment_id,repeat_index,timestamp_utc,"
+        "input_path,output_path,width,height,channels,"
         "algorithm,backend,lambda,iterations,stop_when_converged,epsilon,threads,"
+        "cuda_block_x,cuda_block_y,cuda_threads_per_block,"
         "iterations_executed,converged,compute_ms,status,error_message";
     return schema;
 }
@@ -78,6 +80,9 @@ void CsvWriter::append(const CsvRow& r) {
     std::ofstream out(path_, std::ios::binary | std::ios::app);
     if (!out) throw std::runtime_error("no se pudo abrir CSV para anexar: " + path_.string());
     out << join({
+        r.run_id,
+        r.experiment_id,
+        std::to_string(r.repeat_index),
         r.timestamp_utc,
         r.input_path,
         r.output_path,
@@ -90,7 +95,13 @@ void CsvWriter::append(const CsvRow& r) {
         std::to_string(r.config.max_iterations),
         r.config.stop_when_converged ? "true" : "false",
         number(r.config.epsilon),
-        std::to_string(r.config.threads),
+        r.config.backend == ExecutionBackend::CPU ? "1" :
+            (r.config.backend == ExecutionBackend::OpenMP ? std::to_string(r.config.threads) : ""),
+        r.config.backend == ExecutionBackend::CUDA ? std::to_string(r.config.cuda_block_x) : "",
+        r.config.backend == ExecutionBackend::CUDA ? std::to_string(r.config.cuda_block_y) : "",
+        r.config.backend == ExecutionBackend::CUDA ?
+            std::to_string(static_cast<long long>(r.config.cuda_block_x) *
+                           r.config.cuda_block_y) : "",
         std::to_string(r.iterations_executed),
         r.converged ? "true" : "false",
         number(r.compute_ms),

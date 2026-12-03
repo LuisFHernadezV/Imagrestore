@@ -7,7 +7,6 @@
 
 namespace imgrestore {
 namespace {
-constexpr int block_x = 16, block_y = 16;
 void check(cudaError_t status, const char* operation) {
     if (status != cudaSuccess)
         throw std::runtime_error(std::string("CUDA ") + operation + ": " + cudaGetErrorString(status));
@@ -64,24 +63,39 @@ void synchronize(const char* phase) {
 }
 }
 
-bool cuda_device_available() {
+bool cuda_runtime_available() {
     int count = 0;
     return cudaGetDeviceCount(&count) == cudaSuccess && count > 0;
+}
+
+int cuda_max_threads_per_block() {
+    if (!cuda_runtime_available()) return 0;
+    cudaDeviceProp properties{};
+    if (cudaGetDeviceProperties(&properties, 0) != cudaSuccess) return 0;
+    return properties.maxThreadsPerBlock;
 }
 
 RunResult run_cuda(const FloatImage& input, const RunConfig& config) {
     if (config.algorithm == Algorithm::GaussSeidel)
         throw std::invalid_argument("gauss-seidel no soportado en CUDA");
-    if (!cuda_device_available())
+    if (!cuda_runtime_available())
         throw std::runtime_error("CUDA compilado, pero no hay GPU NVIDIA/driver accesible");
+    cudaDeviceProp properties{};
+    check(cudaGetDeviceProperties(&properties, 0), "propiedades del dispositivo");
+    if (config.cuda_block_x > properties.maxThreadsDim[0] ||
+        config.cuda_block_y > properties.maxThreadsDim[1] ||
+        static_cast<long long>(config.cuda_block_x) * config.cuda_block_y >
+            properties.maxThreadsPerBlock)
+        throw std::invalid_argument("dimensiones de bloque CUDA no soportadas por la GPU");
     const size_t count = input.pixels.size(), bytes = count * sizeof(float);
     DeviceBuffer<float> original(count), current(count), next(count);
     DeviceBuffer<int> delta(1);
     check(cudaMemcpy(original.ptr, input.pixels.data(), bytes, cudaMemcpyHostToDevice), "copia original H2D");
     check(cudaMemcpy(current.ptr, input.pixels.data(), bytes, cudaMemcpyHostToDevice), "copia estado H2D");
     RunResult result{input};
-    const dim3 block(block_x, block_y);
-    const dim3 grid((input.width + block_x - 1) / block_x, (input.height + block_y - 1) / block_y);
+    const dim3 block(config.cuda_block_x, config.cuda_block_y);
+    const dim3 grid((input.width + config.cuda_block_x - 1) / config.cuda_block_x,
+                    (input.height + config.cuda_block_y - 1) / config.cuda_block_y);
     for (int iteration = 0; iteration < config.max_iterations; ++iteration) {
         if (config.stop_when_converged) check(cudaMemset(delta.ptr, 0, sizeof(int)), "delta inicial");
         if (config.algorithm == Algorithm::Jacobi) {

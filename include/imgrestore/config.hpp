@@ -37,11 +37,15 @@ struct RunConfig {
     bool stop_when_converged = false;
     int threads = 0; // 0: máximo disponible, resuelto antes del cálculo.
     int neighborhood = 4;
+    int cuda_block_x = 16;
+    int cuda_block_y = 16;
 };
 
 struct CliOptions {
     RunConfig run;
     fs::path input, output, log, csv;
+    std::string run_id, experiment_id;
+    int repeat_index = 0;
     bool output_specified = false;
     bool overwrite = false;
     bool overwrite_csv = false;
