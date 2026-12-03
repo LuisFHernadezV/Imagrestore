@@ -292,9 +292,9 @@ una máquina con GPU NVIDIA.
 
 ## Ejecutar la matriz de experimentos
 
-El script `scripts/run_experiments.py` usa las imágenes que estén directamente
-en `images/`, detecta las capacidades reales del ejecutable y evita
-combinaciones no soportadas:
+El script `scripts/run_experiments.py` usa por defecto las imágenes en
+`images/` (o puedes pasar uno o más `--images-dir`), detecta las capacidades
+reales del ejecutable y evita combinaciones no soportadas:
 
 - Gauss-Seidel se ejecuta solamente en CPU.
 - Jacobi y Red-Black usan CUDA para el barrido numérico si hay una GPU
@@ -324,6 +324,16 @@ Ejecutar la configuración predeterminada:
 python3 scripts/run_experiments.py
 ```
 
+Procesar varios datasets (por ejemplo, distintos niveles de ruido) y buscar
+imágenes recursivamente:
+
+```bash
+python3 scripts/run_experiments.py --recursive \
+  --images-dir "/ruta/dataset_1" \
+  --images-dir "/ruta/dataset_2" \
+  --images-dir "/ruta/dataset_3"
+```
+
 Personalizar parámetros y repetir cada observación tres veces:
 
 ```bash
@@ -351,10 +361,10 @@ images/.imgrestore_runs/experiments.log
 images/.imgrestore_runs/images/<fecha-y-pid>/
 ```
 
-Toda la carpeta local `images/` está incluida en `.gitignore`, por lo que las
-imágenes de entrada y las salidas, CSV y logs bajo `.imgrestore_runs` no se
-publican en GitHub. Después de clonar el repositorio, crea `images/` y coloca
-allí tus imágenes. Para empezar un CSV nuevo:
+Las salidas del script se guardan en `images/.imgrestore_runs/`, que está en
+`.gitignore` (no se publican CSV/logs/imagenes de salida en GitHub). Las
+imágenes de ejemplo en `images/` sí se versionan para que cualquiera pueda
+probar el proyecto. Para empezar un CSV nuevo:
 
 ```bash
 python3 scripts/run_experiments.py --overwrite-csv

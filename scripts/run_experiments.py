@@ -248,7 +248,13 @@ def append_runner_log(path: Path, message: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--images-dir", type=Path, default=ROOT / "images")
+    parser.add_argument(
+        "--images-dir",
+        action="append",
+        type=Path,
+        default=[],
+        help="Directorio de imágenes (puede repetirse). Si se omite, usa ./images.",
+    )
     parser.add_argument(
         "--output-dir", type=Path, default=ROOT / "images" / ".imgrestore_runs"
     )
@@ -271,10 +277,13 @@ def main() -> int:
 
     if args.repeats <= 0:
         parser.error("--repeats debe ser positivo")
-    images_dir = args.images_dir.expanduser().resolve()
+    input_roots = [path.expanduser().resolve() for path in args.images_dir] or [
+        (ROOT / "images").resolve()
+    ]
     output_root = args.output_dir.expanduser().resolve()
-    if not images_dir.is_dir():
-        parser.error(f"no existe el directorio de imágenes: {images_dir}")
+    for root in input_roots:
+        if not root.is_dir():
+            parser.error(f"no existe el directorio de imágenes: {root}")
 
     try:
         executable = discover_executable(args.executable)
@@ -322,15 +331,18 @@ def main() -> int:
             omp_threads,
             cuda_blocks,
         )
-        images = find_images(images_dir, args.recursive, output_root)
+        images: list[tuple[Path, Path]] = []
+        for root in input_roots:
+            for image in find_images(root, args.recursive, output_root):
+                images.append((root, image))
+        images.sort(key=lambda item: (str(item[0]).lower(), str(item[1]).lower()))
     except (RuntimeError, ValueError, argparse.ArgumentTypeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2
 
     if not images:
-        print(
-            f"No se encontraron imágenes compatibles en {images_dir}", file=sys.stderr
-        )
+        roots = ", ".join(str(root) for root in input_roots)
+        print(f"No se encontraron imágenes compatibles en: {roots}", file=sys.stderr)
         return 2
 
     total = len(images) * len(experiments) * args.repeats
@@ -364,10 +376,12 @@ def main() -> int:
     for repeat in range(args.repeats):
         for experiment in experiments:
             label = experiment_name(experiment, repeat)
-            for image in images:
-                relative = image.relative_to(images_dir)
+            for images_root, image in images:
+                dataset = images_root.name
+                relative = image.relative_to(images_root)
                 output = (
                     run_dir
+                    / dataset
                     / relative.parent
                     / f"{relative.stem}__{label}{relative.suffix}"
                 )
